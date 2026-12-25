@@ -1,11 +1,18 @@
+<p align="center"><img src="docs/assets/logo.png" alt="FairHire Audit" width="250"></p>
+
 # FairHire Audit
 
 FairHire Audit is a local workbench for inspecting group-level outcomes in a binary model evaluation. It starts with counts rather than a single fairness score: selection rates, false-positive and false-negative rates, uncertainty, and threshold scenarios can tell different stories about the same predictions. It does not make hiring decisions.
+
+[![CI](https://github.com/hasanhuseyinyetkiner/fairhire-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/hasanhuseyinyetkiner/fairhire-audit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563eb)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/group-disparities-dark.png">
   <img src="docs/screenshots/group-disparities-light.png" alt="Group disparity results for a synthetic model evaluation" width="100%">
 </picture>
+
+Other views: [model quality](docs/screenshots/model-quality-light.png) and [audit report](docs/screenshots/audit-report-light.png).
 
 The included synthetic example makes the problem concrete: two groups each have 80% accuracy, yet their false-negative rates are 20% and 40%. A four-person group is withheld under the default minimum of 30, not reported as zero. The fixture and its counts are documented in [evaluation evidence](docs/METRICS.md).
 
@@ -19,6 +26,19 @@ uv run python -m scripts.adult_benchmark  # downloads public data into memory
 ```
 
 ## How the audit works
+
+```mermaid
+flowchart LR
+  DATA[CSV / Parquet or synthetic data] --> UI[React audit workbench]
+  UI --> API[FastAPI]
+  API --> MAP[Column mapping and score gate]
+  MAP --> CALC[Rates, AIR and bootstrap]
+  CALC --> FL[Fairlearn MetricFrame check]
+  API --> DB[(SQLite / PostgreSQL)]
+  CALC --> REPORT[Audit and HTML / JSON report]
+  REPORT --> UI
+  UI -->|score scenario| API
+```
 
 Import a CSV or Parquet evaluation table, map actual and predicted outcomes and group columns, and inspect the resulting confusion counts and rates. The API checks eligible group rates against Fairlearn `MetricFrame`. The adverse impact ratio compares each group's selection rate with the highest eligible rate; undefined denominators and small groups are withheld with reasons. The four-fifths flag is descriptive, not a legal conclusion.
 
